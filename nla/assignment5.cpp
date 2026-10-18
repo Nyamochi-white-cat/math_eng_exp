@@ -41,22 +41,23 @@ std::tuple<Eigen::MatrixXd, Eigen::MatrixXd, Eigen::PermutationMatrix<Eigen::Dyn
 
 std::tuple<double, Eigen::VectorXd> hybrid_power_method(const Eigen::MatrixXd& A, const Eigen::VectorXd& x_0, double eps = 1e-6, int max_iter = 1e7, double threshold = 1e-3) {
     int n = A.rows();
+    double A_norm = A.norm();
     Eigen::VectorXd x_k = x_0;
     Eigen::VectorXd y_k;
     double sigma, diff;
     
     for (int iter = 0; iter < max_iter; ++iter) {
         y_k = A * x_k;
-        x_k = y_k / y_k.norm();
         
         // レイリー商により固有値の近似値を求め、
         // その近似値による固有方程式の相対誤差が閾値以下のときに逆反復法に切り替える <-生成AIによるアイデアを自分で実装した
-        sigma = x_k.dot(A * x_k) / x_k.dot(x_k);
-        diff = (A * x_k - sigma * x_k).norm() / A.norm();
+        sigma = x_k.dot(y_k) / x_k.dot(x_k);
+        diff = (y_k - sigma * x_k).norm() / A_norm;
         if (diff < threshold) {
             // 逆反復法に切り替える
             break;
         }
+        x_k = y_k / y_k.norm();
     }
     
     // 逆反復法
