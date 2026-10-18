@@ -7,7 +7,7 @@
 #include <string>
 
 // 消去法
-Eigen::VectorXd elimination(const Eigen::MatrixXd& A, const Eigen::VectorXd& b) {
+Eigen::VectorXd solve_elimination(const Eigen::MatrixXd& A, const Eigen::VectorXd& b) {
     const int n = A.rows();
     Eigen::MatrixXd Ab(n, n + 1);
     Ab << A, b;
@@ -16,7 +16,7 @@ Eigen::VectorXd elimination(const Eigen::MatrixXd& A, const Eigen::VectorXd& b) 
     for (int i = 0; i < n - 1; ++i) {
         Eigen::Index r, c;
         Ab.block(i, i, n - i, 1).cwiseAbs().maxCoeff(&r, &c);
-        r += i;  // r is the index of the block.
+        r += i;  // rはブロック内のインデックスであるためiを加算する
         double pivot = Ab(r, i);
         if (pivot == 0) {
             throw std::runtime_error("Matrix is not regular.");
@@ -55,7 +55,7 @@ int main() {
             Eigen::VectorXd x_true = A.colPivHouseholderQr().solve(b);
 
             auto start = std::chrono::high_resolution_clock::now();
-            Eigen::VectorXd x_eliminated = elimination(A, b);
+            Eigen::VectorXd x_eliminated = solve_elimination(A, b);
             auto end = std::chrono::high_resolution_clock::now();
             auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
 
