@@ -2,7 +2,7 @@ CXX = clang++
 EIGEN3_INCLUDE ?= /opt/homebrew/include/eigen3
 CXXFLAGS = -std=c++20 -O2 -Wall -I$(EIGEN3_INCLUDE)
 
-SRCS = assignment1.cpp assignment2.cpp assignment4.cpp assignment5.cpp
+SRCS = assignment1.cpp assignment2.cpp assignment4.cpp assignment5.cpp assignment6.cpp
 BUILD = build
 PROGS = $(SRCS:%.cpp=$(BUILD)/%)
 CACHE = $(BUILD)/.cache
