@@ -60,7 +60,7 @@ double df(double x) {
 
 
 int main() {
-    std::ofstream output_file("assignment1_output.dat");
+    std::ofstream output_file("data/assignment1_output.dat");
     if (!output_file.is_open()) {
         std::cerr << "Failed to open output file." << std::endl;
         return 1;
