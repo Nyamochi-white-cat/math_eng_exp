@@ -1,106 +1,143 @@
 # Run from nla/: gnuplot main.gp
-# Columns: trial, ||A*x-b||_2, ||x_ref-x||_2 / ||x_ref||_2, time [us].
+# Plot assignment 1–6 results from saved experiment data.
 reset
-set terminal pngcairo enhanced size 1800,600 font "Helvetica,14"
-system "mkdir -p figure"
-sizes = "100 200 400 800"
-datafile(method, n) = sprintf("data/assignment%d_%d.dat", method, n)
-method_name(method) = method == 1 ? "Gaussian elimination" : "LU decomposition"
-positive(x) = x > 0 ? x : 1/0  # Zero cannot be displayed on a log axis.
-set style line 1 lc rgb "#0072B2" pt 7 lw 2
-set style line 2 lc rgb "#D55E00" pt 5 lw 2
-set style line 3 lc rgb "#009E73" pt 9 lw 2
-set style line 4 lc rgb "#CC79A7" pt 11 lw 2
-set grid xtics ytics back
-set key top left
-set logscale y 10
-set format y "10^{%L}"
-set offsets graph 0.05, graph 0.05, graph 0.1, graph 0.1
+prep_output = system("python3 report/results.py")
+if (GPVAL_SYSTEM_ERRNO != 0) {
+    print sprintf("report/results.py failed (status %d): %s", GPVAL_SYSTEM_ERRNO, GPVAL_SYSTEM_ERRMSG)
+    exit status 1
+}
+print prep_output
 
-# Inspect all 100 trials. The same color identifies n in each panel.
-do for [method=1:2] {
-    set output sprintf("figure/assignment%d_trials.png", method)
-    set multiplot layout 1,3 title method_name(method) \
-        margins 0.06,0.99,0.14,0.86 spacing 0.08,0.0
-    set xlabel "Trial"
-    set xrange [-1:100]
-    set title "Residual norm"
-    set ylabel "||A x - b||_2"
-    plot for [k=1:4] datafile(method, int(word(sizes,k))) skip 1 \
-        using 1:(positive($2)) with points ls k ps 0.5 \
-        title sprintf("n = %s", word(sizes,k))
-    set title "Relative error against QR reference"
-    set ylabel "||x_{ref} - x||_2 / ||x_{ref}||_2"
-    plot for [k=1:4] datafile(method, int(word(sizes,k))) skip 1 \
-        using 1:(positive($3)) with points ls k ps 0.5 \
-        title sprintf("n = %s", word(sizes,k))
-    set title "Solve time"
-    set ylabel "Time [ms]"
-    plot for [k=1:4] datafile(method, int(word(sizes,k))) skip 1 \
-        using 1:(positive($4/1000.0)) with points ls k ps 0.5 \
-        title sprintf("n = %s", word(sizes,k))
+system "mkdir -p figure"
+
+# Report dimension-dependence figures. results.py prepares the fixed-schema
+# point and summary files; gnuplot owns the plot definitions and PNG output.
+set encoding utf8
+set datafile missing 'nan'
+set style line 1 lc rgb '#0072B2' pt 7 lw 1.5
+set style line 2 lc rgb '#D55E00' pt 5 lw 1.5
+set style line 3 lc rgb '#A51C30' pt 2 ps 1.2 lw 2
+set style line 4 lc rgb '#A51C30' pt 9 ps 1.2 lw 2
+set grid xtics ytics back lc rgb '#DDDDDD'
+set logscale xy
+set format x '%g'
+set format y '10^{%L}'
+set tics out
+set border 3
+set xtics nomirror
+set ytics nomirror
+positive(v) = v > 0 ? v : 1/0
+jitter(n,k,offset) = n*exp(offset+0.08*(k/99.0-0.5))
+plot_task(series) = figure == 3 ? series : (figure == 5 ? series+3 : figure)
+series_offset(series) = series_count == 1 ? 0 : (series == 1 ? -0.075 : 0.075)
+series_name(series) = figure == 1 ? 'Gaussian elimination' : \
+    (figure == 2 ? 'LU solve' : (figure == 3 ? \
+    (series == 1 ? 'Gaussian elimination' : 'LU solve') : \
+    (figure == 4 ? 'Power method' : (figure == 5 ? \
+    (series == 1 ? 'Power method' : 'Hybrid method') : 'Unshifted QR'))))
+raw_plot(task,rawcol,style,offset) = sprintf( \
+    "'report/generated/task%d_points.dat' using (jitter($1,$2,%.5f)):($8==1 ? positive(column(%d)) : 1/0) with points ls %d ps 0.28 notitle", \
+    task, offset, rawcol, style)
+summary_plot(task,medcol,style,offset,name) = sprintf( \
+    "'report/generated/task%d_summary.dat' using ($1*exp(%.5f)):(positive(column(%d))):(positive(column(%d))):(positive(column(%d))) with yerrorlines ls %d ps 0.7 title '%s'", \
+    task, offset, medcol, medcol+1, medcol+2, style, name)
+failure_plot(rawcol,style) = sprintf( \
+    "'report/generated/task6_points.dat' using (jitter($1,$2,0)):($8==0 ? positive(column(%d)) : 1/0) with points ls %d ps 1.2 notitle", \
+    rawcol, style)
+metric_title(metric) = metric == 0 ? 'Residual norm' : \
+    (metric == 1 ? 'Relative error' : (metric == 2 ? 'Eigenvector error' : \
+    (metric == 3 ? 'Time' : 'Iterations')))
+metric_ylabel(figure,metric) = metric == 0 ? \
+    (figure == 6 ? 'Maximum residual norm' : 'Residual norm') : \
+    (metric == 1 ? (figure <= 3 ? 'Relative solution error' : \
+    (figure == 6 ? 'Maximum relative eigenvalue error' : 'Relative eigenvalue error')) : \
+    (metric == 2 ? 'Relative eigenvector error' : \
+    (metric == 3 ? 'Solve time / ms' : 'Iteration count K')))
+
+do for [figure=1:6] {
+    if (figure <= 3) {
+        rows = 3
+        columns = 1
+        metric_count = 3
+        series_count = figure == 3 ? 2 : 1
+        set terminal pngcairo enhanced size 1188,1188 font 'Helvetica,18'
+        set xrange [74.07407407407408:1080.0]
+        set xtics ('100' 100,'200' 200,'400' 400,'800' 800)
+    } else if (figure == 4) {
+        rows = 3
+        columns = 2
+        metric_count = 5
+        series_count = 1
+        set terminal pngcairo enhanced size 1188,1440 font 'Helvetica,18'
+        set xrange [37.03703703703704:540.0]
+        set xtics ('50' 50,'100' 100,'200' 200,'400' 400)
+    } else if (figure == 5) {
+        rows = 2
+        columns = 2
+        metric_count = 4
+        series_count = 2
+        set terminal pngcairo enhanced size 1188,1080 font 'Helvetica,18'
+        set xrange [37.03703703703704:540.0]
+        set xtics ('50' 50,'100' 100,'200' 200,'400' 400)
+    } else {
+        rows = 2
+        columns = 2
+        metric_count = 4
+        series_count = 1
+        set terminal pngcairo enhanced size 1188,1080 font 'Helvetica,18'
+        set xrange [7.4074074074074066:108.0]
+        set xtics ('10' 10,'20' 20,'40' 40,'80' 80)
+    }
+
+    set output sprintf('figure/assignment%d.png', figure)
+    set multiplot layout rows,columns rowsfirst margins 0.13,0.98,0.09,0.91 spacing 0.15,0.16
+    legend_columns = figure == 6 ? 2 : series_count
+    do for [panel=0:metric_count-1] {
+        metric = panel
+        if (figure <= 3 && panel == 2) { metric = 3 }
+        if (figure == 6 && panel >= 2) { metric = panel+1 }
+        set title sprintf('(%s) %s', word('a b c d e',panel+1), metric_title(metric))
+        set ylabel metric_ylabel(figure,metric)
+        set autoscale y
+        if (panel+columns >= metric_count) {
+            set xlabel 'Matrix dimension n'
+        } else {
+            unset xlabel
+        }
+        if (panel == 0) {
+            set key at screen 0.54,0.99 center top horizontal columns legend_columns nobox font ',16'
+        } else {
+            unset key
+        }
+
+        rawcol = metric+3
+        medcol = 2+3*metric
+        plot_command = ''
+        do for [series=1:series_count] {
+            task = plot_task(series)
+            offset = series_offset(series)
+            style = series
+            if (series > 1) { plot_command = plot_command . ', ' }
+            plot_command = plot_command . raw_plot(task,rawcol,style,offset)
+        }
+        do for [series=1:series_count] {
+            task = plot_task(series)
+            offset = series_offset(series)
+            style = series
+            plot_command = plot_command . ', ' . \
+                summary_plot(task,medcol,style,offset,series_name(series))
+        }
+        if (figure == 6 && panel == 0) {
+            plot_command = plot_command . ", 1/0 with points ls 3 title 'Limit reached'"
+        }
+        if (figure == 6 && metric == 3) {
+            plot_command = plot_command . ', ' . failure_plot(rawcol,3)
+        }
+        if (figure == 6 && metric == 4) {
+            plot_command = plot_command . ', ' . failure_plot(rawcol,4)
+        }
+        eval sprintf('plot %s', plot_command)
+    }
     unset multiplot
     unset output
 }
-
-# Summaries preserve raw samples in the plots and use medians, since errors
-# can span several orders of magnitude. Time ranges show min/max, not CI.
-unset logscale y
-set autoscale x
-set autoscale y
-set print $summary
-do for [method=1:2] {
-    do for [k=1:4] {
-        n = int(word(sizes,k))
-        stats datafile(method,n) skip 1 using 2 nooutput
-        residual_median = STATS_median
-        stats datafile(method,n) skip 1 using 3 nooutput
-        error_median = STATS_median
-        stats datafile(method,n) skip 1 using ($4/1000.0) nooutput
-        print sprintf("%d %d %.12g %.12g %.12g %.12g %.12g", \
-            method, n, residual_median, error_median, \
-            STATS_median, STATS_min, STATS_max)
-        if (method == 1 && k == 1) {
-            cubic_anchor = STATS_median
-        }
-    }
-}
-set print
-cubic(n) = cubic_anchor * (n/100.0)**3
-
-set output "figure/assignments_comparison.png"
-set multiplot layout 1,3 title "Dimension dependence: samples and medians" \
-    margins 0.06,0.99,0.14,0.86 spacing 0.08,0.0
-set logscale x 2
-set logscale y 10
-set xrange [80:1000]
-set xtics ("100" 100, "200" 200, "400" 400, "800" 800)
-set format x "%g"
-set format y "10^{%L}"
-set xlabel "Matrix dimension n (log scale)"
-set key top left font ",10"
-set title "Residual norm"
-set ylabel "||A x - b||_2"
-plot for [method=1:2] for [k=1:4] \
-    datafile(method,int(word(sizes,k))) skip 1 \
-    using (int(word(sizes,k))):(positive($2)) \
-    with points ls method ps 0.3 notitle, \
-    for [method=1:2] $summary using ($1==method ? $2 : 1/0):(positive($3)) \
-    with linespoints ls method title sprintf("%s median",method_name(method))
-set title "Relative error against QR reference"
-set ylabel "||x_{ref} - x||_2 / ||x_{ref}||_2"
-plot for [method=1:2] for [k=1:4] \
-    datafile(method,int(word(sizes,k))) skip 1 \
-    using (int(word(sizes,k))):(positive($3)) \
-    with points ls method ps 0.3 notitle, \
-    for [method=1:2] $summary using ($1==method ? $2 : 1/0):(positive($4)) \
-    with linespoints ls method title sprintf("%s median",method_name(method))
-set title "Solve time (bars: min/max)"
-set ylabel "Time [ms]"
-plot for [method=1:2] $summary \
-    using ($1==method ? $2 : 1/0):(positive($5)):(positive($6)):(positive($7)) \
-    with yerrorlines ls method title sprintf("%s median",method_name(method)), \
-    cubic(x) with lines dt 2 lc rgb "#555555" \
-    title "n^3 (anchored at elimination n=100)"
-unset multiplot
-unset output

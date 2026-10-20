@@ -10,3 +10,11 @@
 # Generated experiment results and Makefile run markers
 /nla/data/assignment*_*.dat
 /nla/figure/assignment*_*.png
+
+/report/
+/nla/report
+
+# Optimization experiment outputs
+/opt/build/
+/opt/data/assignment*_*.dat
+/opt/figure/assignment*.png

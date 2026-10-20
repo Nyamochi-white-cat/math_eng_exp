@@ -56,6 +56,7 @@ std::tuple<Eigen::VectorXd, int> QR_method(const Eigen::MatrixXd& A, double eps 
 
 int main() {
     std::vector<int> mat_sizes = {10, 20, 40, 80};
+    const int max_iter = 10000000;
     Eigen::VectorXd lambdas_true;
     Eigen::MatrixXd eigenvectors;
 
@@ -70,7 +71,17 @@ int main() {
             eigenvectors = es.eigenvectors();
 
             auto start = std::chrono::high_resolution_clock::now();
-            auto [lambdas, iter] = QR_method(A);
+            Eigen::VectorXd lambdas;
+            int iter;
+            try {
+                std::tie(lambdas, iter) = QR_method(A, 1e-6, max_iter);
+            } catch (const std::runtime_error& e) {
+                auto end = std::chrono::high_resolution_clock::now();
+                auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+                std::cerr << "n=" << n << ", trial=" << i << ": " << e.what() << std::endl;
+                outfile << i << "\tnan\tnan\t" << duration.count() << "\t" << max_iter << "\n";
+                continue;
+            }
             auto end = std::chrono::high_resolution_clock::now();
             auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
 
