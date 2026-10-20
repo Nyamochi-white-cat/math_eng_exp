@@ -1,5 +1,4 @@
 #include <iostream>
-#include <vector>
 #include <tuple>
 #include <fstream>
 #include <cmath>
@@ -10,10 +9,10 @@ double gradient_descent(std::function<double(double)> df, double x0, double eps 
     double df_x = df(x);
     double t_k;
     for (int iter = 0; iter <= max_iter; ++iter) {
-        t_k = 1.0 / (iter + 1.0);
         if (std::abs(df_x) < eps) {
             return x;
         }
+        t_k = 1.0 / (iter + 1.0);
         x = x - t_k * df_x;
         df_x = df(x);
     }
