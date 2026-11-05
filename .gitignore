@@ -4,17 +4,19 @@
 # Local editor configuration
 .vscode/
 
-# C++ build outputs created from assignment*.cpp by nla/Makefile
+# Build outputs (executables and run markers)
 /nla/build/
-
-# Generated experiment results and Makefile run markers
-/nla/data/assignment*_*.dat
-/nla/figure/assignment*_*.png
-
-/report/
-/nla/report
-
-# Optimization experiment outputs
 /opt/build/
-/opt/data/assignment*_*.dat
+
+# Experiment output data (keep local copies)
+/nla/data/*.dat
+/opt/data/*.dat
+
+# Generated plots
+/nla/figure/assignment*.png
 /opt/figure/assignment*.png
+
+# Private reports and reference documents (local only)
+/nla/report/
+/opt/report/
+/report/

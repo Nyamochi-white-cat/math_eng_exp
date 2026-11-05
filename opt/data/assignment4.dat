@@ -1,3 +1,0 @@
-method	optimal_f	optimal_x	iter
-Gradient Descent	3.59714	-0.733452,-0.493328	31
-Newton's Method	3.59714	-0.733452,-0.493327	6
