@@ -43,8 +43,6 @@ std::tuple<Eigen::VectorXd, int> QR_method(const Eigen::MatrixXd& A, double eps 
         if (max_conv < eps) {
             return std::make_tuple(Eigen::VectorXd(A_k.diagonal()), iter);
         }
-        if (iter == max_iter) break;
-
         // QR分解
         auto[Q_k, R_k] = QR_decomposition(A_k);
 

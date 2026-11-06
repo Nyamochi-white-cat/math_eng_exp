@@ -21,36 +21,54 @@ std::tuple<Eigen::MatrixXd, Eigen::MatrixXd> QR_decomposition(const Eigen::Matri
             R(i, j) = Q.col(i).dot(b[i][j]);
             b[i+1][j] = b[i][j] - R(i, j) * Q.col(i);
         }
-        R(j, j) = b[j][j].norm();
+        R(j, j) = b[j][j].stableNorm();
         Q.col(j) = b[j][j] / R(j,j);
     }
     return std::make_tuple(Q, R);
 }
 
-// QR法の実装
-std::tuple<Eigen::VectorXd, int> hybrid_QR_method(const Eigen::MatrixXd& A, double eps = 1e-6, int max_iter = 1e7) {
+// シフト法・減次を組み合わせたQR法の実装
+Eigen::VectorXd hybrid_QR_method(const Eigen::MatrixXd& A, double eps = 1e-6, int max_iter = 1e7) {
     const int n = A.rows();
     Eigen::MatrixXd A_k = A;
-
-    for (int iter = 0; iter <= max_iter; ++iter) {
-        double max_conv = 0.0;
-        // 収束判定
-        for (int i = 1; i < n; ++i) {
-            const double row_conv =
-                A_k.block(i, 0, 1, i).cwiseAbs().maxCoeff() / std::abs(A_k(i, i));
-            max_conv = std::max(max_conv, row_conv);
+    Eigen::VectorXd eigenvalues(n);
+    for (int i = n-1; i >= 0; --i) {
+        if (i == 0) {
+            eigenvalues(0) = A_k(0, 0);
+            break;
         }
-        if (max_conv < eps) {
-            return std::make_tuple(Eigen::VectorXd(A_k.diagonal()), iter);
+        int flag = 0;
+        // 第nn成分の変化幅が1e-3を下回った際にある程度収束したと判断しシフト法・減次を適用する
+        for (int iter = 0; iter <= max_iter; ++iter) {
+            double prev_nn = A_k(i, i);
+            // QR分解
+            auto[Q_k, R_k] = QR_decomposition(A_k);
+            A_k = R_k * Q_k;
+            if (std::abs(A_k(i, i) - prev_nn) < 1e-3) {
+                flag = 1;
+                break;
+            }
         }
-        if (iter == max_iter) break;
-
-        // QR分解
-        auto[Q_k, R_k] = QR_decomposition(A_k);
-
-        A_k = R_k * Q_k;
+        if (flag == 0) {
+            throw std::runtime_error("QR method did not converge within the maximum number of iterations.");
+        }
+        // シフト法・減次を適用する
+        double shift = A_k(i, i);
+        Eigen::MatrixXd A_shifted = A_k - shift * Eigen::MatrixXd::Identity(i+1, i+1);
+        for (int iter = 0; iter <= max_iter; ++iter) {
+            auto[Q_k, R_k] = QR_decomposition(A_shifted);
+            A_shifted = R_k * Q_k;
+            // 行の収束判定
+            double row_conv = A_shifted.block(i, 0, 1, i).cwiseAbs().maxCoeff() / std::abs(A_k(i, i));
+            if (row_conv < eps) {
+                A_k = A_shifted + shift * Eigen::MatrixXd::Identity(i+1, i+1);
+                eigenvalues(i) = A_k(i, i);
+                A_k = A_k.topLeftCorner(i, i).eval();
+                break;
+            }
+        }
     }
-    throw std::runtime_error("QR method did not converge within the maximum number of iterations.");
+    return eigenvalues;
 }
 
 
@@ -60,8 +78,8 @@ int main() {
     Eigen::MatrixXd eigenvectors;
 
     for (int n : mat_sizes) {
-        std::ofstream outfile("data/assignment6_" + std::to_string(n) + ".dat");
-        outfile << "trial" << "\t" << "residual" << "\t" << "diff_lambda" << "\t" << "duration" << "\t" << "iterations" << std::endl;
+        std::ofstream outfile("data/assignment7_" + std::to_string(n) + ".dat");
+        outfile << "trial" << "\t" << "residual" << "\t" << "diff_lambda" << "\t" << "duration" << std::endl;
         for (int i = 0; i < 100; i++) {
             Eigen::MatrixXd A = Eigen::MatrixXd::Random(n, n);
             A = (A + A.transpose()).eval(); // 実対称行列にする
@@ -70,7 +88,7 @@ int main() {
             eigenvectors = es.eigenvectors();
 
             auto start = std::chrono::high_resolution_clock::now();
-            auto [lambdas, iter] = hybrid_QR_method(A);
+            Eigen::VectorXd lambdas = hybrid_QR_method(A);
             auto end = std::chrono::high_resolution_clock::now();
             auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
 
@@ -91,7 +109,7 @@ int main() {
                 );
             }
             outfile << i << "\t" << max_residual_norm << "\t" << max_diff_lambda
-                    << "\t" << duration.count() << "\t" << iter << "\n";
+                    << "\t" << duration.count() << "\n";
         }
         outfile.close();
     }

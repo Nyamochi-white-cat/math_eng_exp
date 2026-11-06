@@ -52,7 +52,7 @@ double d2f(double x) {
 
 
 int main() {
-    std::ofstream output_file("data/assignment2_output.dat");
+    std::ofstream output_file("data/assignment2.dat");
     if (!output_file.is_open()) {
         std::cerr << "Failed to open output file." << std::endl;
         return 1;
