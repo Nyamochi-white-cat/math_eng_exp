@@ -1,8 +1,8 @@
 # 連続最適化（opt）
 
-ディレクトリ構成とコマンドは[共通の使い方](../README.md)を参照してください。すべて `opt/` で実行します。
+ディレクトリ構成とコマンドは[共通の使い方](../README.md)を参照してください。すべて `opt/` で実行します。ビルドの共通ルールは `../common.mk`、レポートの共通設定は `../templates/report_preamble.tex` にあります。
 
-- `assignment1.cpp`〜`assignment6.cpp`: 零点探索、停留点・最小点探索、二次計画問題
+- `src/assignment1.cpp`〜`src/assignment6.cpp`: 零点探索、停留点・最小点探索、二次計画問題
 - `data/assignment*.dat`: 各課題で保存した実験結果（課題3は標準出力のみ）
 - `main.gp`: 課題1の関数のグラフを作成
 - `figure/assignment1.png`: レポートに使用する図

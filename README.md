@@ -4,17 +4,23 @@
 
 - [nla/](nla/README.md): 数値線形代数
 - [opt/](opt/README.md): 連続最適化
+- [fft/](fft/README.md): 高速フーリエ変換
+- [ode/](ode/README.md): 常微分方程式
 - `report/`: 過去レポートの参照資料（ローカルのみ）
 
 ## 共通の構成
 
+リポジトリ直下の `common.mk` に C++ テーマ（`nla`・`opt`・`fft`）のビルド・実行・作図・組版の共通ルールがあります。`ode/` は Rust（Cargo）構成のため、独自の `Makefile` で同じ `make` インターフェースを提供しています。
+
 ```text
-nla/ または opt/
+<topic>/
 ├── README.md
 ├── Makefile
-├── assignment*.cpp       # 課題ごとのプログラム
+├── src/                  # 課題ごとのプログラム（C++は assignment*.cpp）
 ├── main.gp               # gnuplot の描画処理
 ├── data/                 # 保存した実験結果
+├── materials/            # 配布資料と入力データ（必要なテーマのみ）
+├── plots/                # 課題別の作図スクリプト（必要なテーマのみ）
 ├── figure/               # レポートで使う図
 ├── build/                # 実行ファイルと .cache/ の実行済み印
 └── report/
@@ -22,14 +28,17 @@ nla/ または opt/
     └── build/            # main.pdf、main.log など
 ```
 
-`nla/report/` には、保存済みデータを集計する `results.py` と、その出力先 `generated/` もあります。`opt` にはこの集計処理がないため、同じ名前の空フォルダは作りません。
+`fft/` では配布資料を `materials/` に置き、`main.gp` が `plots/` 内のスクリプトを読み込みます。`nla/results.py` は保存済みデータを集計して `nla/report/generated/` に出力します。`ode/` では Rust（Cargo）構成として `Cargo.toml`、`src/lib.rs`、`src/bin/assignment*.rs`、`target/` を使用します。
 
-Gitではプログラム・作図スクリプト・設定・READMEを管理します。実験出力の `data/*.dat` はローカルに保持し、Gitから除外します。個人情報を含むレポートも、本文・PDF・集計スクリプトを含めて `nla/report/`・`opt/report/` 全体をローカルのみで保持します。過去レポートの `report/`、ビルド成果物の `nla/build/`・`opt/build/`、生成図も除外します。すでに追跡されている図は引き続き管理されます。
+新しいテーマのレポートは `templates/report_main.tex` を `<topic>/report/main.tex` にコピーして作成します。「要確認」を実際の情報に置き換えてください。共通の組版設定は `templates/report_preamble.tex` にあります。
+
+Gitではソースコード、作図スクリプト、共通設定、READMEを管理します。`<topic>/build/`、`<topic>/target/`、`<topic>/materials/`、`<topic>/report/`、リポジトリ直下の `report/`、各テーマの `data/` と `figure/` の中身、`.vscode/`、`.DS_Store` はローカルに保持します。`data/` と `figure/` の `.gitkeep` は管理対象に含めます。追跡済みの図は引き続きGitで管理します。
 
 ## 環境
 
-- C++20 対応のコンパイラ（既定は `clang++`）と Eigen 3
-- 図の生成: gnuplot（`nla` の集計には Python 3 も使用）
+- C++20 対応のコンパイラ（既定は `clang++`）と Eigen 3（`nla`・`opt`・`fft`）
+- Rust ツールチェーン（`cargo` / `rustc`、`ode` で使用）
+- 図の生成: gnuplot（`nla` の集計と `fft` のピーク検出には Python 3 も使用）
 - PDFの生成: Tectonic、Helvetica・Menlo、和文フォント
 - `opt` の課題6: OSQP
 
@@ -37,10 +46,10 @@ Eigenの既定パスは `/opt/homebrew/include/eigen3` です。異なる場合�
 
 ## 共通の操作
 
-対象ディレクトリ（`nla/` または `opt/`）で実行します。
+対象のテーマディレクトリ `<topic>/` で実行します。
 
 ```sh
-make                    # assignment*.cpp を build/ にビルド
+make                    # src/assignment*.cpp を build/ にビルド
 make run                # 未実行または更新されたプログラムを実行
 make run-assignment1    # 課題1を毎回実行
 make plot               # 保存済みデータなどから図を生成

@@ -1,22 +1,16 @@
-# macOS
+# Local system and editor files
 .DS_Store
-
-# Local editor configuration
 .vscode/
 
-# Build outputs (executables and run markers)
-/nla/build/
-/opt/build/
-
-# Experiment output data (keep local copies)
-/nla/data/*.dat
-/opt/data/*.dat
-
-# Generated plots
-/nla/figure/assignment*.png
-/opt/figure/assignment*.png
-
-# Private reports and reference documents (local only)
-/nla/report/
-/opt/report/
+# Build outputs, distributed materials, and local reports
+/*/build/
+/*/target/
+/*/materials/
+/*/report/
 /report/
+
+# Local experiment data and generated figures
+/*/data/*
+!/*/data/.gitkeep
+/*/figure/*
+!/*/figure/.gitkeep

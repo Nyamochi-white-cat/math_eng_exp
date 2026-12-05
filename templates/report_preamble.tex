@@ -1,0 +1,49 @@
+\documentclass[a4paper,10pt,xelatex,ja=standard]{bxjsarticle}
+\AtBeginDocument{\special{pdf:minorversion 7}}
+\setpagelayout*{margin=25mm,footskip=10mm}
+\setsansfont{Helvetica}
+\setmonofont{Menlo}
+\setCJKmonofont{HaranoAjiGothic-Medium.otf}
+\usepackage{amsmath,amssymb,graphicx,booktabs,listings}
+\usepackage[section]{placeins}
+\usepackage[hidelinks,unicode,hypertexnames=false]{hyperref}
+\setlength{\emergencystretch}{2em}
+\setlength{\parskip}{0pt}
+\setcounter{secnumdepth}{0}
+\clubpenalty=10000
+\widowpenalty=10000
+\raggedbottom
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.8}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\newcommand{\R}{\mathbb{R}}
+\renewcommand{\abstractname}{概要}
+\renewcommand{\lstlistingname}{コード}
+\lstset{
+  language=C++,
+  basicstyle=\ttfamily\fontsize{8}{9}\selectfont,
+  keywordstyle=\bfseries,
+  commentstyle=\ttfamily,
+  stringstyle=\ttfamily,
+  numbers=left,
+  numberstyle=\tiny\ttfamily,
+  numbersep=7pt,
+  stepnumber=1,
+  firstnumber=1,
+  frame=single,
+  framerule=0.3pt,
+  xleftmargin=2em,
+  framexleftmargin=0.5em,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  breaklines=true,
+  breakatwhitespace=false,
+  breakindent=1em,
+  tabsize=4,
+  captionpos=t,
+  aboveskip=1em,
+  belowskip=1em
+}
+\graphicspath{{../figure/}}

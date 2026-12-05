@@ -1,9 +1,9 @@
 # Run from nla/: gnuplot main.gp
 # Plot assignment 1–7 results from saved experiment data.
 reset
-prep_output = system("python3 report/results.py")
+prep_output = system("python3 results.py")
 if (GPVAL_SYSTEM_ERRNO != 0) {
-    print sprintf("report/results.py failed (status %d): %s", GPVAL_SYSTEM_ERRNO, GPVAL_SYSTEM_ERRMSG)
+    print sprintf("results.py failed (status %d): %s", GPVAL_SYSTEM_ERRNO, GPVAL_SYSTEM_ERRMSG)
     exit status 1
 }
 print prep_output
